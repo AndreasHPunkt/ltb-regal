@@ -1,6 +1,6 @@
 // Nur aktiv, wenn der Offline-Modus in der App eingeschaltet wurde.
-const LAGER = 'ltb-regal-1';
-const DATEIEN = ['./', 'index.html', 'style.css?v=1', 'app.js?v=1', 'katalog.json', 'manifest.webmanifest', 'icon-180.png'];
+const LAGER = 'ltb-regal-2';
+const DATEIEN = ['./', 'index.html', 'style.css?v=2', 'app.js?v=2', 'katalog.json', 'manifest.webmanifest', 'icon-180.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(LAGER).then(c => c.addAll(DATEIEN))); });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== LAGER) await caches.delete(k);

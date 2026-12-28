@@ -116,6 +116,18 @@ function erinnerung() {
   return el('.hinweis', {}, el('b', {}, l ? 'Zeit für eine Sicherung. ' : 'Deine Sammlung ist noch nicht gesichert. '), 'Dann geht nichts verloren, wenn die App gelöscht wird.', el('.reihe', { style: 'margin-top:10px' }, el('button.knopf.blau', { onclick: exportieren }, 'Jetzt sichern'), el('button.knopf', { onclick: async () => { sicherung.spaeter = tag(7); await wert.setz('sicherung', sicherung); male(); } }, 'Später')));
 }
 
+// ---------- Link zur Coverquelle (Duckipedia) ----------
+const DUCKI = {"LTB": "LTB", "LTBE": "LTB Enten-Edition", "LTBM": "LTB Maus-Edition", "LTBSP": "LTB Spezial", "LTBPR": "LTB Premium", "LTBX": "LTB Extra", "LTBAT": "LTB Abenteuer", "LTBSO": "LTB Sommer", "LTBSB": "LTB Weihnachten", "BCLTB": "Disneys beste Comics", "LTBAV": "LTB Advent", "LTBCE": "LTB Classic Edition", "LTBCO": "LTB Collection", "LTBCL": "LTB Collectors Edition", "LTBCR": "LTB Crime", "DDCO": "Donald Duck & Co", "LTBDT": "LTB DuckTales", "LTBENG": "LTB English Edition", "LTBEHS": "LTB Entenhausen Stars", "LTBER": "LTB Europareise", "LTBEX": "LTB Exklusiv", "LTBFY": "LTB Fantasy", "LTBFYE": "LTB Fantasy Entenhausen", "LTBGA": "LTB Galaxy", "LTBG": "LTB Geschenk", "LTBHA": "LTB Halloween", "LTBHI": "LTB History", "MMCS": "Micky Maus Comic-Spaß", "MMT": "Micky Maus Taschenbuch", "LTBMP": "LTB Mini Pocket", "LTBMU": "LTB Mundart", "LTBMY": "LTB Mystery", "LTBNL": "LTB Nikolaus", "LTBOS": "LTB Ostern", "LTBPC": "LTB Phantomias Collection", "LTBPRP": "LTB Premium +", "LTBRW": "LTB Rewe Sammel-Edition", "LTBRO": "LTB Royal", "LTBSS": "LTB Sommerspiele", "LTBSC": "LTB Space", "LTBUP": "LTB Ultimate", "LTBWR": "LTB Weltreise", "LTBW": "LTB Winter", "LTBYC": "LTB Young Comics", "LTBPS": "LTB präsentiert"};
+const DUCKI_REIHE = { JC: 'Jumbo-Comics', MC: 'Mammut Comics' };
+function coverLink(r, b) {
+  let s = null, reihe = false;
+  if (r.k === 'LTBBA') s = 'LTB ' + btitel(b);
+  else if (r.k === 'BCLTB' && +b[0] < 3) { s = 'Disneys beste Comics'; reihe = true; }
+  else if (DUCKI[r.k] && /^\d+$/.test(b[0])) s = DUCKI[r.k] + ' ' + b[0];
+  else if (DUCKI_REIHE[r.k]) { s = DUCKI_REIHE[r.k]; reihe = true; }
+  return s && el('a.knopf', { href: 'https://de.duckipedia.org/' + encodeURIComponent(s.replace(/ /g, '_')), target: '_blank', rel: 'noopener' }, reihe ? 'Reihe auf Duckipedia' : 'Cover ansehen');
+}
+
 // ---------- Buch ----------
 const QUELLEN = ['Abo', 'Flohmarkt', 'Geschenk', 'Gekauft', 'Schon länger da'], ZUSTAND = ['', 'Wie neu', 'Gut', 'Gelesen', 'Zerlesen'];
 const namen = l => l.map(i => K.personen[i]).join(', ');
@@ -141,7 +153,7 @@ function zeigBuch(r, b, id) {
         x?.pruefen ? el('.hinweis', { style: 'margin:0' }, 'Vergleiche Titel und Geschichten mit deinem Buch und wähle oben die passende Ausgabe.', el('br'), el('button.knopf.haupt', { style: 'margin-top:10px', onclick: async () => { await aendern(y => delete y.pruefen); neu(); } }, 'Das ist meine')) : null,
         el('p', {}, `${!a[3] || a[3] <= tag() ? 'Erschienen' : 'Erscheint'}: ${datum(a[3])}`, a[4] ? ` · ${a[4]} Seiten` : '', a[5].length ? ` · ${a[5].length} Geschichten` : ''),
         el('.reihe', {}, hab.length ? el('button.knopf', { onclick: () => fotoWahl.click() }, x.foto ? 'Anderes Foto' : 'Cover fotografieren') : el('button.knopf.haupt', { onclick: async () => { await habIch(r, b, a, abo.aktiv && r.k === abo.reihe && +b[0] >= abo.ab ? 'Abo' : 'Gekauft'); neu(); } }, 'Hab ich!'),
-          hab.length ? el('button.knopf', { onclick: async () => { await dazu(id, 'Gekauft'); male(); neu(); } }, 'Hab ich doppelt') : null, fotoWahl))),
+          coverLink(r, b), hab.length ? el('button.knopf', { onclick: async () => { await dazu(id, 'Gekauft'); male(); neu(); } }, 'Hab ich doppelt') : null, fotoWahl))),
       x ? el('.karte', {}, el('h2', {}, hab.length > 1 ? `Dein Exemplar (${hab.length} Stück)` : 'Dein Exemplar'),
         el('label.hak', {}, el('input', { type: 'checkbox', checked: !!x.gelesen, onchange: ev => aendern(y => { y.gelesen = ev.target.checked; }) }), 'Schon gelesen'),
         el('.zwei', {}, el('label', {}, 'Woher?', el('select.feld', { onchange: ev => aendern(y => { y.quelle = ev.target.value; }) }, QUELLEN.map(q => el('option', { selected: q === x.quelle }, q)))),
@@ -230,14 +242,24 @@ async function exportieren() {
   sicherung = { am: tag(), offen: 0 }; await wert.setz('sicherung', sicherung); male(); melde('Sicherung erstellt.');
 }
 function ladeKnopf(text, art = '') {
-  const w = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: ev => ev.target.files[0] && importieren(ev.target.files[0]) });
+  const w = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) importieren(f); } });
   return el('span', {}, el('button.knopf' + art, { onclick: () => w.click() }, text), w);
+}
+function frage(n) {
+  return new Promise(ok => {
+    const d = $('#buch'); let wahl = null; const w = v => () => { wahl = v; d.close(); };
+    d.replaceChildren(el('.dinhalt', {}, el('h2', {}, 'Datei laden'), el('p', { style: 'margin-top:10px' }, `In der Datei sind ${zahl(n)} Bücher, in deinem Regal stehen schon ${zahl(exemplare.size)}. Was soll passieren?`),
+      el('p.leise.klein', { style: 'margin-top:8px' }, '„Alles ersetzen“ löscht auch Fotos, Notizen und Häkchen in der jetzigen Sammlung.'),
+      el('.reihe', { style: 'margin-top:16px' }, el('button.knopf.blau', { onclick: w(true) }, 'Alles ersetzen'), el('button.knopf', { onclick: w(false) }, 'Nur ergänzen'), el('button.knopf', { onclick: w(null) }, 'Abbrechen'))));
+    d.addEventListener('close', () => ok(wahl), { once: true }); d.showModal();
+  });
 }
 async function importieren(f) {
   let d; try { d = JSON.parse(await f.text()); } catch { return melde('Diese Datei kann ich nicht lesen.'); }
   if (d?.format !== 'ltb-regal' || !Array.isArray(d.exemplare)) return melde('Das ist keine Sicherung vom LTB-Regal.');
+  const ersetzen = exemplare.size ? await frage(d.exemplare.length) : false; if (ersetzen === null) return;
   let n = 0; const gut = d.exemplare.filter(x => x && typeof x.id === 'string' && (typeof x.e === 'string' || typeof x.frei === 'string') && (!x.foto || String(x.foto).startsWith('data:image/')));
-  try { await tun('exemplare', 'readwrite', s => { for (const x of gut) { if (!exemplare.has(x.id)) n++; s.put(x); } }); } catch { return melde('Laden hat nicht geklappt. Ist der Speicher am iPad voll?'); }
+  try { await tun('exemplare', 'readwrite', s => { if (ersetzen) { s.clear(); exemplare.clear(); } for (const x of gut) { if (!exemplare.has(x.id)) n++; s.put(x); } }); } catch { return melde('Laden hat nicht geklappt. Ist der Speicher am iPad voll?'); }
   for (const x of gut) exemplare.set(x.id, x);
   if (d.abo && reihen.has(d.abo.reihe)) { abo = { aktiv: !!d.abo.aktiv, reihe: d.abo.reihe, ab: +d.abo.ab || 1 }; await wert.setz('abo', abo); }
   await geaendert(); geh('regal'); melde(`${zahl(n)} Bücher geladen.`);
@@ -257,7 +279,7 @@ function seiteMehr() {
     el('.karte', {}, el('h2', {}, 'Abo'), el('label.hak', {}, el('input', { type: 'checkbox', checked: abo.aktiv, onchange: ev => setAbo(() => { abo.aktiv = ev.target.checked; }) }), 'Neue Bände zum Abhaken anzeigen'),
       el('.zwei', {}, el('label', {}, 'Reihe', reihenwahl('aboreihe', abo.reihe, v => setAbo(() => { abo.reihe = v; const l = reihen.get(v).b.filter(erschienen).at(-1); abo.ab = +l?.[0] || 1; }))), el('label', {}, 'Erster Band im Abo', el('input.feld', { type: 'number', min: 1, inputmode: 'numeric', value: String(abo.ab), onchange: ev => setAbo(() => { abo.ab = Math.max(1, +ev.target.value || 1); }) })))),
     el('.karte', {}, el('h2', {}, 'Ohne Internet verwenden'), el('label.hak', {}, el('input', { type: 'checkbox', checked: offline, onchange: ev => offlineSetzen(ev.target.checked) }), 'Offline-Modus'), el('p.leise.klein', {}, 'Bitte mit einem Elternteil einschalten und die App danach ganz schließen und neu öffnen. Bleibt sie weiß, muss der Website-Filter kurz ausgeschaltet und der Offline-Modus hier wieder abgedreht werden.')),
-    el('.karte', {}, el('h2', {}, 'Über die App'), el('p.klein', {}, `Katalog vom ${datum(K.stand)}. ${K.quelle} Privates Sammelprojekt ohne Verbindung zu Disney oder Egmont. Die Sammlung wird nur auf diesem Gerät gespeichert.`))];
+    el('.karte', {}, el('h2', {}, 'Über die App'), el('p.klein', {}, `Katalog vom ${datum(K.stand)}. ${K.quelle} Cover-Links führen zu Duckipedia. Privates Sammelprojekt ohne Verbindung zu Disney oder Egmont. Die Sammlung wird nur auf diesem Gerät gespeichert.`))];
 }
 
 // ---------- Rahmen ----------
